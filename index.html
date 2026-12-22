@@ -7,7 +7,7 @@
 <main><header><span class="brand">🍋 Ρε Κουμπάρε!</span><span id="xp">0 XP</span></header>
 <section class="hero"><small>Unit 01 · Everyday Cypriot Greek</small><h1>Λαλούμε κυπριακά!</h1><p>Learn a few words you might hear around Cyprus, one quick question at a time.</p></section>
 <section class="card" aria-label="Lesson"><div id="lesson"></div><p id="feedback" role="status"></p></section>
-<footer>Cypriot Greek spelling and pronunciation vary. The Latin spellings here are approximate reading guides.</footer></main>
+<footer>Cypriot Greek spelling and pronunciation vary. Vocabulary references: <a href="https://www.lex-cy.com/">LEXcy</a>, <a href="https://cylingo.org/ellinika.html">Cylingo</a>, and <a href="https://www.researchgate.net/publication/231905606_Cypriot_Greek">Amalia Arvaniti’s <cite>Cypriot Greek</cite></a>.</footer></main>
 <script type="text/plain">
 const questions = [
  ['Ίντα κάμνεις;', 'Ínta kámnis?', ['Where are you going?', 'How are you doing?', 'What time is it?'], 1],
@@ -106,8 +106,11 @@ const units = [
  ['Parties and wishes','🎈',[['Χρόνια πολλά!','Happy birthday!'],['Να χαίρεσαι τη γιορτή σου!','Happy name day!'],['Στην υγειά μας!','Cheers!'],['Να περνάς καλά!','Have a good time!']]],
  ['Little reactions','😮',[['Ίντα πράμαν!','What on earth!'],['Σοβαρά λαλείς;','Are you serious?'],['Έλα, ρε κουμπάρε!','Come on, mate!'],['Εν δυνατόν;','Is that possible?']]],
  ['Keep speaking','🏁',[['Λαλώ λλίον κυπριακά.','I speak a little Cypriot Greek.'],['Μαθαίνω κάθε μέραν.','I learn every day.'],['Λάλε μου κυπριακά.','Speak to me in Cypriot Greek.'],['Τα ξαναλαλούμεν!','Talk to you again!']]],
+ ['Dialect spotlight: everyday words','🔎',[['Κκελλέ','Head'],['Μάμμα','Mum'],['Γάρος','Donkey'],['Ρότσα','Stone']]],
+ ['Dialect spotlight: actions and objects','🧩',[['Βουρώ','I run'],['Χωνίν','Funnel'],['Σιάλιν','Shawl'],['Νουρά','Tail']]],
+ ['Dialect spotlight: in a sentence','🗣️',[['Θωρώ έναν γάρον.','I see a donkey.'],['Έλα δαμαί τωρά.','Come here now.'],['Η μάμμα εν τζαμαί.','Mum is there.'],['Θωρώ μιαν ρότσαν.','I see a stone.']]],
 ];
-let saved = {xp:0, unlocked:0};
+let saved = {xp:0, unlocked:0, missed:{}};
 try { Object.assign(saved, JSON.parse(localStorage.getItem('yiasou-journey') || '{}')); } catch {}
 let unit, step, hearts, points, practice, tasks;
 let clip;
@@ -118,9 +121,23 @@ const button = (text, fn, cls='', parent=view) => {const b=document.createElemen
 function save(){try{localStorage.setItem('yiasou-journey',JSON.stringify(saved));}catch{} stats();}
 function stats(){ $('#xp').textContent=`⚡ ${saved.xp} XP`; }
 function home(){
- hero.hidden=false;feedback.textContent='';view.innerHTML='<div class="toolbar"><h2>Learning path</h2></div><div class="trail"></div>';
+ hero.hidden=false;feedback.textContent='';view.innerHTML='<div class="toolbar" style="flex-wrap:wrap"><h2>Learning path</h2></div><div class="trail"></div>';
  button('Match game',()=>start(0,true),'', $('.toolbar'));
+ const review=button('Review words',startReview,'', $('.toolbar'));review.disabled=!saved.unlocked&&!Object.keys(saved.missed).length;
  units.forEach(([title, icon],i)=>{const node=document.createElement('div');node.className='node';$('.trail').append(node);const b=button(i<saved.unlocked?'✓':i>saved.unlocked?'🔒':icon,()=>start(i),'bubble',node);b.disabled=i>saved.unlocked;b.setAttribute('aria-label',title);node.append(title);});
+}
+function reviewPool(before,excluded=[]){
+ const seen=new Set(excluded.map(pair=>pair[0]));
+ return units.slice(0,before).flatMap(([, ,words])=>words).filter(pair=>{
+  if(seen.has(pair[0]))return false;seen.add(pair[0]);return true;
+ }).sort((a,b)=>(saved.missed[b[0]]||0)-(saved.missed[a[0]]||0));
+}
+function makeReview(pair){return ['review',pair];}
+function startReview(){
+ const pool=reviewPool(Math.min(saved.unlocked+1,units.length));
+ unit=0;practice=true;step=points=0;hearts=3;
+ const missed=pool.filter(pair=>saved.missed[pair[0]]), rest=pool.filter(pair=>!saved.missed[pair[0]]);
+ tasks=[...missed,...shuffle(rest)].slice(0,6).map(makeReview);draw();
 }
 function start(i, arcade=false){
  unit=i;practice=arcade;step=points=0;hearts=3;
@@ -129,25 +146,34 @@ function start(i, arcade=false){
   if(i>=3)tasks[2]=['tiles',words[1]];
   const spoken=words.find(([phrase])=>/\s/.test(phrase))||[`${words[0][0]}… ${words[1][0]}`,words[1][1]];
   tasks.splice(4,0,['listen',i<3?['Έλα δαμέ.','Come here.']:spoken],['speak',words[0]]);
+  const pool=reviewPool(i,words), missed=pool.find(pair=>saved.missed[pair[0]]);
+  const spaced=i>=3 ? units[i-3][2][i%4] : pool[0];
+  if(missed||spaced)tasks.splice(2,0,makeReview(missed||spaced));
+  if(i>=12){const older=units[i-10][2][(i+1)%4];if(older[0]!== (missed||spaced)?.[0]&&!words.some(pair=>pair[0]===older[0]))tasks.push(makeReview(older));}
+  if(i>=24)tasks.push(['write',words[3]]);
  }
  draw();
 }
 function finish(){
  if(!practice && hearts>0){saved.unlocked=Math.max(saved.unlocked,unit+1);save();}
  feedback.textContent='';view.innerHTML=`<div class="hero"><h2>${hearts ? '🎉 ' + (practice?'Game complete!':'Lesson complete!') : 'Out of hearts'}</h2><p>⚡ ${points} XP earned · ${hearts} hearts left</p></div>`;
- button(hearts?'Back to the path':'Try again',()=>hearts?home():start(unit,practice),'primary');if(!hearts)button('Back to the path',home);
+ button(hearts?'Back to the path':'Try again',()=>hearts?home():tasks[0][0]==='review'?startReview():start(unit,practice),'primary');if(!hearts)button('Back to the path',home);
 }
 function draw(){
  if(step===tasks.length || !hearts){finish();return;}
  hero.hidden=true;feedback.textContent='';
  const [kind,data]=tasks[step], words=units[unit][2];
- const titles={pick:'Choose the English meaning',reverse:'Choose the Cypriot Greek',tiles:'Build the translation',match:'Match the pairs',type:'Type the English meaning',listen:'Listen and fill in the missing word',speak:'Say the phrase aloud'};
- view.innerHTML=`<div class="toolbar"><span aria-label="Hearts remaining">❤️ ${hearts}</span><progress aria-label="Lesson progress" max="${tasks.length}" value="${step}"></progress></div><section class="game"><small>${practice?'Match game':units[unit][0]} · ${step+1}/${tasks.length}</small><h2 tabindex="-1">${titles[kind]}</h2><div class="task"></div></section>`;
+ const titles={pick:'Choose the English meaning',reverse:'Choose the Cypriot Greek',tiles:'Build the translation',match:'Match the pairs',type:'Type the English meaning',listen:'Listen and fill in the missing word',speak:'Say the phrase aloud',review:'Review: recall the English meaning',write:'Challenge: write it in Cypriot Greek'};
+ view.innerHTML=`<div class="toolbar"><span aria-label="Hearts remaining">❤️ ${hearts}</span><progress aria-label="Lesson progress" max="${tasks.length}" value="${step}"></progress></div><section class="game"><small>${practice?(kind==='match'?'Match game':'Review practice'):units[unit][0]} · ${step+1}/${tasks.length}</small><h2 tabindex="-1">${titles[kind]}</h2><div class="task"></div></section>`;
  button('Exit',home,'',$('.toolbar'));$('.game h2').focus();
  const task=$('.task');let locked=false;
  function grade(ok, answer){
   if(locked)return;locked=true;task.querySelectorAll('button,input').forEach(e=>e.disabled=true);
-  if(ok){points+=10;saved.xp+=10;save();}else{hearts--;$('.toolbar span').textContent=`❤️ ${hearts}`;}
+  if(kind!=='match' && units.some(([, ,pairs])=>pairs.includes(data))){
+   if(!ok)saved.missed[data[0]]=(saved.missed[data[0]]||0)+1;
+   else if(kind==='review')delete saved.missed[data[0]];
+  }
+  if(ok){points+=10;saved.xp+=10;save();}else{hearts--;persist();$('.toolbar span').textContent=`❤️ ${hearts}`;}
   const result=document.createElement('p');result.className='result '+(ok?'correct':'wrong');result.setAttribute('role','status');result.textContent=ok?'✓ Correct! +10 XP':`Not quite. Correct answer: ${answer}`;view.append(result);
   if(ok && kind==='tiles'){
    const line=data[0];
@@ -223,16 +249,16 @@ function draw(){
    const b=button(text,()=>{active[side]?.b.classList.remove('selected');active[side]={b,id};b.classList.add('selected');if(active.every(Boolean)){const [a,c]=active;active=[null,null];[a.b,c.b].forEach(el=>el.classList.remove('selected'));if(a.id===c.id){[a.b,c.b].forEach(el=>{el.disabled=true;el.classList.add('correct');});status.textContent=`${++matched} of ${data.length} matched`;if(matched===data.length)grade(true);}else{status.textContent='Those don’t match. Try another pair!';}}},'',col); if(!side)b.lang='el-CY';
   })); return;
  }
- const reverse=kind==='reverse', prompt=document.createElement('p');prompt.textContent=data[reverse?1:0];if(!reverse)prompt.lang='el-CY';task.append(prompt);
+ const reverse=kind==='reverse'||kind==='write', prompt=document.createElement('p');prompt.textContent=data[reverse?1:0];if(!reverse)prompt.lang='el-CY';task.append(prompt);
  if(kind==='tiles'){
   const tray=document.createElement('div'),bank=document.createElement('div');tray.className='tray';bank.className='bank';task.append(tray,bank);
   const tokens=data[1].split(' '), chosen=[];
   const check=button('Check',()=>grade(chosen.map(t=>t.textContent).join(' ')===data[1],data[1]),'primary',task);check.disabled=true;
   shuffle([...tokens,'today','there']).forEach(text=>{const tile=button(text,()=>{if(tile.parentNode===bank){chosen.push(tile);tray.append(tile);}else{chosen.splice(chosen.indexOf(tile),1);bank.append(tile);}check.disabled=!chosen.length;tile.focus();},'',bank);});
- }else if(kind==='type'){
-  const form=document.createElement('form'), input=document.createElement('input');input.placeholder='Type in English';input.setAttribute('aria-label','English translation');input.required=true;form.append(input);task.append(form);const check=button('Check',null,'primary',form);check.type='submit';
-  const normalize=s=>s.toLowerCase().replace(/[.,!?’']/g,'').trim().replace(/\s+/g,' ');
-  form.onsubmit=e=>{e.preventDefault();grade(normalize(input.value)===normalize(data[1]),data[1]);};
+ }else if(['type','review','write'].includes(kind)){
+  const form=document.createElement('form'), input=document.createElement('input');input.placeholder=reverse?'Type in Greek':'Type in English';input.setAttribute('aria-label',input.placeholder);input.lang=reverse?'el-CY':'en';input.required=true;form.append(input);task.append(form);const check=button('Check',null,'primary',form);check.type='submit';
+  const normalize=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/\p{P}/gu,'').replace(/ς/g,'σ').trim().replace(/\s+/g,' ');
+  const answer=data[reverse?0:1];form.onsubmit=e=>{e.preventDefault();grade(normalize(input.value)===normalize(answer),answer);};
  }else{
   const answer=data[reverse?0:1], options=document.createElement('div');options.className='options';task.append(options);
   shuffle(words.map(pair=>pair[reverse?0:1])).forEach(text=>{const b=button(text,()=>{b.classList.add(text===answer?'correct':'wrong');grade(text===answer,answer);},'',options);if(reverse)b.lang='el-CY';});
@@ -251,6 +277,7 @@ function mascot(i, line){
  div.innerHTML=`<span class="avatar" aria-hidden="true">${face}</span><div class="speech"><strong>${name}</strong>${line || greeting}</div>`;return div;
 }
 const oldHome=home,oldDraw=draw,oldFinish=finish,oldSave=save,oldStats=stats;
+const persist=oldSave;
 const today=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);return d.toDateString();};
 save=function(){if(saved.day!==today()){saved.streak=saved.day===today(-1)?(saved.streak||0)+1:1;saved.day=today();}oldSave();};
 stats=function(){oldStats();const streak=saved.day===today()||saved.day===today(-1)?saved.streak||0:0;$('#xp').textContent+=` · 🔥 ${streak}`;};
