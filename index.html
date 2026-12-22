@@ -226,7 +226,7 @@ function draw(){
    const utterance=new SpeechSynthesisUtterance(data[0]);utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.8;
    utterance.onerror=()=>{status.textContent='Audio could not play. You can skip this exercise.';};speechSynthesis.cancel();speechSynthesis.speak(utterance);
   }
-  button(`🔊 Listen to ${cast[unit][0]}`,play,'',task);
+   button(`🔊 Listen to ${characterFor(unit)[0]}`,play,'',task);
   const prompt=document.createElement('p');prompt.lang='el-CY';prompt.textContent=kind==='listen'?data[0].replace(/\s+\S+$/,' ____'):data[0];task.append(prompt);
   if(kind==='listen'){
    const form=document.createElement('form'), input=document.createElement('input');input.lang='el-CY';input.required=true;input.placeholder='Type the missing word in Greek';input.setAttribute('aria-label',input.placeholder);form.append(input);task.append(form);button('Check',null,'primary',form).type='submit';
@@ -296,8 +296,9 @@ const cast = [
 const mascotStyle=document.createElement('style');
 mascotStyle.textContent='.mascot{display:flex;align-items:center;gap:14px;margin:12px 0 20px}.avatar{display:grid;place-items:center;flex:none;width:68px;height:68px;border-radius:45%;background:var(--fur);font-size:38px;box-shadow:inset 0 -5px #0001}.speech{padding:10px 14px;border:2px solid #e3eadc;border-radius:16px;background:white}.speech strong{display:block;color:#45841b;font-size:14px}';
 document.head.append(mascotStyle);
+function characterFor(i){return cast[i % cast.length];}
 function mascot(i, line){
- const [name,face,color,greeting]=cast[i]; const div=document.createElement('div');div.className='mascot';div.style.setProperty('--fur',color);
+ const [name,face,color,greeting]=characterFor(i); const div=document.createElement('div');div.className='mascot';div.style.setProperty('--fur',color);
  div.innerHTML=`<span class="avatar" aria-hidden="true">${face}</span><div class="speech"><strong>${name}</strong>${line || greeting}</div>`;return div;
 }
 const oldHome=home,oldDraw=draw,oldFinish=finish,oldSave=save,oldStats=stats;
