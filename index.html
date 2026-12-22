@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Yia Sou! — Learn Cypriot Greek</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><meta name="theme-color" content="#176548">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f5ed;color:#173b33;font:17px system-ui,sans-serif}main{max-width:680px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px}.brand{font-weight:900;font-size:25px}small{font-weight:750;letter-spacing:.1em;text-transform:uppercase}.hero{background:#dcecd0;border-radius:26px;padding:24px;margin-bottom:20px}h1{font-size:clamp(34px,8vw,56px);line-height:1;margin:12px 0}p{line-height:1.55}.card{background:white;border:2px solid #e4e6d9;border-radius:24px;padding:22px}button{font:inherit;font-weight:750;cursor:pointer;border:2px solid #dfe5da;border-radius:12px;background:white;color:inherit;padding:12px 16px;text-align:left}button:hover:not(:disabled),button:focus-visible{border-color:#277b5d}button:disabled{cursor:default}.primary{background:#176548;color:white;border-color:#176548;margin-top:12px}.options{display:grid;gap:9px}.correct{background:#e2f5d9;border-color:#53834b}.wrong{background:#fde6df;border-color:#ad5146}progress{width:100%;height:14px;accent-color:#216d51}#feedback{min-height:1.6em;margin-bottom:0}footer{margin-top:20px;color:#49655c;font-size:14px}
+</style>
+<main><header><span class="brand">🍋 Yia Sou!</span><span id="xp">0 XP</span></header>
+<section class="hero"><small>Unit 01 · Everyday Cypriot Greek</small><h1>Λαλούμε κυπριακά!</h1><p>Learn a few words you might hear around Cyprus, one quick question at a time.</p></section>
+<section class="card" aria-label="Lesson"><div id="lesson"></div><p id="feedback" role="status"></p></section>
+<footer>Cypriot Greek spelling and pronunciation vary. The Latin spellings here are approximate reading guides.</footer></main>
+<script type="text/plain">
+const questions = [
+ ['Ίντα κάμνεις;', 'Ínta kámnis?', ['Where are you going?', 'How are you doing?', 'What time is it?'], 1],
+ ['Τζιαι', 'Tziai', ['And', 'But', 'Never'], 0],
+ ['Δαμέ', 'Damé', ['Today', 'There', 'Here'], 2],
+ ['Όι', 'Ói', ['Yes', 'No', 'Maybe'], 1],
+ ['Μιτσής', 'Mitsís', ['Small (masculine)', 'Tall (masculine)', 'Tired (masculine)'], 0],
+ ['Κόρη', 'Kóri', ['A greeting to a group', 'A word for tomorrow', 'An informal way to address a girl or woman'], 2],
+];
+const lesson = document.querySelector('#lesson'), feedback = document.querySelector('#feedback'), xpLabel = document.querySelector('#xp');
+let index = 0, score = 0, xp = 0;
+try { xp = Math.max(0, Number(localStorage.getItem('yiasou-xp')) || 0); } catch {}
+function showXp(){ xpLabel.textContent = `${xp} XP`; }
+function render(focus = false){
+ feedback.textContent = '';
+ if(index === questions.length){
+  lesson.innerHTML = `<small>Lesson complete</small><h2 tabindex="-1">Nice work! 🎉</h2><p>You got ${score} of ${questions.length} correct and earned ${score * 10} XP.</p><button class="primary">Practice again</button>`;
+  lesson.querySelector('button').onclick = () => { index = score = 0; render(true); };
+ } else {
+  const [word, reading, options, answer] = questions[index];
+  lesson.innerHTML = `<small>Question ${index + 1} of ${questions.length}</small><progress aria-label="Lesson progress" max="${questions.length}" value="${index}"></progress><p>What does this mean?</p><h2 tabindex="-1" lang="el-CY">${word}</h2><p>${reading}</p><div class="options">${options.map(option => `<button>${option}</button>`).join('')}</div><button class="primary" hidden>Continue</button>`;
+  const choices = [...lesson.querySelectorAll('.options button')], next = lesson.querySelector('.primary');
+  choices.forEach((button, choice) => button.onclick = () => {
+   choices.forEach(b => b.disabled = true);
+   choices[answer].classList.add('correct');
+   if(choice === answer){
+    score++; xp += 10; showXp();
+    try { localStorage.setItem('yiasou-xp', String(xp)); } catch {}
+    feedback.textContent = 'Correct! +10 XP';
+   } else { button.classList.add('wrong'); feedback.textContent = `Not quite. The answer is: ${options[answer]}.`; }
+   lesson.querySelector('progress').value = index + 1;
+   next.hidden = false; next.focus();
+  });
+  next.onclick = () => { index++; render(true); };
+ }
+ if(focus) lesson.querySelector('h2').focus();
+}
+showXp(); render();
+</script>
+<style>
+body{background:#fff;font-family:system-ui,sans-serif;color:#25382b}main{max-width:760px}header{border-bottom:2px solid #e8eee5;padding-bottom:15px;margin-bottom:20px}.brand{color:#45841b}.hero{background:#e8f7d8;border:2px solid #cce8b6}.card{border:0;padding:0}.trail{display:grid;justify-items:center;gap:14px;padding:20px 0}.node{display:grid;justify-items:center;gap:8px;font-weight:800}.node:nth-child(even){transform:translateX(42px)}.node:nth-child(odd){transform:translateX(-42px)}.bubble{border:0;border-bottom:6px solid #49831e;background:#75b82c;color:#fff;border-radius:50%;width:72px;height:66px;text-align:center;font-size:26px;padding:0}.bubble:disabled{background:#e7ebe4;border-color:#ccd3c8;color:#52634d}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px}.options,.pairs{display:grid;gap:10px}.pairs{grid-template-columns:1fr 1fr}.pairs button{min-width:0}.selected{background:#e1f4ff;border-color:#4389ac}.tray{min-height:60px;border-bottom:2px dashed #b6c6b0;display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.bank{display:flex;gap:8px;flex-wrap:wrap}.primary{background:#4b871e;border-color:#4b871e;border-bottom:5px solid #356614;width:100%;text-align:center}.primary:disabled{opacity:.5}.result{padding:10px;border-radius:12px}.game{margin-top:20px}.game h2{font-size:clamp(25px,6vw,36px)}input{font:inherit;padding:12px;width:100%;border:2px solid #c5d3c0;border-radius:12px}#feedback:empty{display:none}
+</style>
+<script>
+const $ = s => document.querySelector(s), view = $('#lesson'), feedback = $('#feedback'), hero = $('.hero');
+const units = [
+ ['First words','👋',[['Όι','No'],['Τζιαι','And'],['Δαμέ','Here'],['Τζιαμέ','There']]],
+ ['Around town','🗺️',[['Πού πάεις;','Where are you going?'],['Έλα δαμέ.','Come here.'],['Ίντα κάμνεις;','How are you doing?'],['Εν ξέρω.','I don’t know.']]],
+ ['Everyday Cyprus','☀️',[['Κουβέντα','Conversation'],['Μιτσής','Small'],['Παραπάνω','More'],['Τωρά','Now']]],
+];
+let saved = {xp:0, unlocked:0};
+try { Object.assign(saved, JSON.parse(localStorage.getItem('yiasou-journey') || '{}')); } catch {}
+let unit, step, hearts, points, practice, tasks;
+let clip;
+function stopAudio(){clip?.pause();window.speechSynthesis?.cancel();}
+function playClip(file,onError){stopAudio();clip=new Audio(file);clip.play().catch(error=>{if(error.name!=='AbortError')onError();});}
+const shuffle = list => { const a = [...list]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a; };
+const button = (text, fn, cls='', parent=view) => {const b=document.createElement('button');b.textContent=text;b.className=cls;b.onclick=fn;parent.append(b);return b;};
+function save(){try{localStorage.setItem('yiasou-journey',JSON.stringify(saved));}catch{} stats();}
+function stats(){ $('#xp').textContent=`⚡ ${saved.xp} XP`; }
+function home(){
+ hero.hidden=false;feedback.textContent='';view.innerHTML='<div class="toolbar"><h2>Learning path</h2></div><div class="trail"></div>';
+ button('Match game',()=>start(0,true),'', $('.toolbar'));
+ units.forEach(([title, icon],i)=>{const node=document.createElement('div');node.className='node';$('.trail').append(node);const b=button(i<saved.unlocked?'✓':i>saved.unlocked?'🔒':icon,()=>start(i),'bubble',node);b.disabled=i>saved.unlocked;b.setAttribute('aria-label',title);node.append(title);});
+}
+function start(i, arcade=false){
+ unit=i;practice=arcade;step=points=0;hearts=3;
+ const words=units[i][2]; tasks=arcade?[units[0][2],units[1][2],units[2][2]].map(w=>['match',w]):[['pick',words[0]],['reverse',words[1]],['tiles',i===1?words[0]:['Έλα δαμέ.','Come here.']],['match',words],['type',words[2]],['reverse',words[3]]];
+ if(!arcade)tasks.splice(4,0,['listen',i===1?words[1]:['Έλα δαμέ.','Come here.']],['speak',words[0]]);
+ draw();
+}
+function finish(){
+ if(!practice && hearts>0){saved.unlocked=Math.max(saved.unlocked,unit+1);save();}
+ feedback.textContent='';view.innerHTML=`<div class="hero"><h2>${hearts ? '🎉 ' + (practice?'Game complete!':'Lesson complete!') : 'Out of hearts'}</h2><p>⚡ ${points} XP earned · ${hearts} hearts left</p></div>`;
+ button(hearts?'Back to the path':'Try again',()=>hearts?home():start(unit,practice),'primary');if(!hearts)button('Back to the path',home);
+}
+function draw(){
+ if(step===tasks.length || !hearts){finish();return;}
+ hero.hidden=true;feedback.textContent='';
+ const [kind,data]=tasks[step], words=units[unit][2];
+ const titles={pick:'Choose the English meaning',reverse:'Choose the Cypriot Greek',tiles:'Build the translation',match:'Match the pairs',type:'Type the English meaning',listen:'Listen and fill in the missing word',speak:'Say the phrase aloud'};
+ view.innerHTML=`<div class="toolbar"><span aria-label="Hearts remaining">❤️ ${hearts}</span><progress aria-label="Lesson progress" max="${tasks.length}" value="${step}"></progress></div><section class="game"><small>${practice?'Match game':units[unit][0]} · ${step+1}/${tasks.length}</small><h2 tabindex="-1">${titles[kind]}</h2><div class="task"></div></section>`;
+ button('Exit',home,'',$('.toolbar'));$('.game h2').focus();
+ const task=$('.task');let locked=false;
+ function grade(ok, answer){
+  if(locked)return;locked=true;task.querySelectorAll('button,input').forEach(e=>e.disabled=true);
+  if(ok){points+=10;saved.xp+=10;save();}else{hearts--;$('.toolbar span').textContent=`❤️ ${hearts}`;}
+  const result=document.createElement('p');result.className='result '+(ok?'correct':'wrong');result.setAttribute('role','status');result.textContent=ok?'✓ Correct! +10 XP':`Not quite. Correct answer: ${answer}`;view.append(result);
+  if(ok && kind==='tiles'){
+   const line=data[0];
+   const speech=$('.game .speech');if(speech){speech.lastChild.textContent=line;}
+   const playSuccess=()=>{
+    if(data[0]==='Έλα δαμέ.'){
+     playClip('come-here-google.mp3',()=>{feedback.textContent='The bundled phrase audio couldn’t play.';});return;
+    }
+    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+    const voice=speechSynthesis.getVoices().find(v=>/^el[-_]CY$/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^el(?:[-_]|$)/i.test(v.lang));
+    const utterance=new SpeechSynthesisUtterance(line);utterance.lang=voice?.lang||'el-GR';if(voice)utterance.voice=voice;utterance.rate=.85;
+    speechSynthesis.cancel();speechSynthesis.speak(utterance);
+   };
+   if(data[0]==='Έλα δαμέ.'||window.speechSynthesis){button('🔊 Replay phrase',playSuccess);playSuccess();}
+  }
+  $('.toolbar progress').value=step+1;button('Continue',()=>{stopAudio();step++;draw();},'primary').focus();
+ }
+ if(kind==='listen'||kind==='speak'){
+  const normalize=s=>s.toLocaleLowerCase('el').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\s]/gu,'').replace(/ς/g,'σ').trim().replace(/\s+/g,' ');
+  const status=document.createElement('p');status.setAttribute('role','status');
+  function play(){
+   if(data[0]==='Έλα δαμέ.') {playClip('come-here-google.mp3',()=>{status.textContent='The bundled audio could not play.';});return;}
+   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){status.textContent='Audio playback is unavailable in this browser.';return;}
+   const voice=speechSynthesis.getVoices().find(v=>/^el[-_]CY$/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^el(?:[-_]|$)/i.test(v.lang));
+   if(!voice){status.textContent='No Greek voice is installed. You can skip this exercise.';return;}
+   const utterance=new SpeechSynthesisUtterance(data[0]);utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.8;
+   utterance.onerror=()=>{status.textContent='Audio could not play. You can skip this exercise.';};speechSynthesis.cancel();speechSynthesis.speak(utterance);
+  }
+  button(`🔊 Listen to ${cast[unit][0]}`,play,'',task);
+  const prompt=document.createElement('p');prompt.lang='el-CY';prompt.textContent=kind==='listen'?data[0].replace(/\s+\S+$/,' ____'):data[0];task.append(prompt);
+  if(kind==='listen'){
+   const form=document.createElement('form'), input=document.createElement('input');input.lang='el-CY';input.required=true;input.placeholder='Type the missing word in Greek';input.setAttribute('aria-label',input.placeholder);form.append(input);task.append(form);button('Check',null,'primary',form).type='submit';
+   const answer=data[0].split(/\s+/).pop();form.onsubmit=e=>{e.preventDefault();grade(normalize(input.value)===normalize(answer),answer);};
+  }else{
+   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+   const mic=button('🎙 Start microphone',()=>{
+    const recognition=new Recognition();recognition.lang='el-GR';recognition.maxAlternatives=3;mic.disabled=true;status.textContent='Listening…';
+    recognition.onresult=e=>{if(!task.isConnected)return;const alternatives=Array.from(e.results[0],r=>r.transcript);if(alternatives.some(s=>normalize(s)===normalize(data[0])))grade(true);else status.textContent=`Heard “${alternatives[0]}”. Try again or skip.`;};
+    recognition.onerror=()=>{if(task.isConnected)status.textContent='Speech recognition couldn’t listen. Check microphone permissions or skip.';};
+    recognition.onend=()=>{if(!locked)mic.disabled=false;};
+    const observer=new MutationObserver(()=>{if(!task.isConnected){recognition.abort();observer.disconnect();}});observer.observe(view,{childList:true});recognition.addEventListener('end',()=>observer.disconnect(),{once:true});
+    try{recognition.start();}catch{observer.disconnect();mic.disabled=false;status.textContent='Couldn’t start the microphone.';}
+   },'',task);if(!Recognition){mic.disabled=true;status.textContent='Speech recognition is unavailable in this browser.';}
+  }
+  task.append(status);button('Skip for now',()=>{window.speechSynthesis?.cancel();step++;draw();},'',task);return;
+ }
+ if(kind==='match'){
+  const grid=document.createElement('div');grid.className='pairs';task.append(grid); let active=[null,null], matched=0;
+  const columns=[0,1].map(side=>{const col=document.createElement('div');col.className='options';grid.append(col);return col;});
+  const status=document.createElement('p');status.setAttribute('role','status');task.append(status);
+  columns.forEach((col,side)=>shuffle(data.map((pair,id)=>({text:pair[side],id}))).forEach(({text,id})=>{
+   const b=button(text,()=>{active[side]?.b.classList.remove('selected');active[side]={b,id};b.classList.add('selected');if(active.every(Boolean)){const [a,c]=active;active=[null,null];[a.b,c.b].forEach(el=>el.classList.remove('selected'));if(a.id===c.id){[a.b,c.b].forEach(el=>{el.disabled=true;el.classList.add('correct');});status.textContent=`${++matched} of ${data.length} matched`;if(matched===data.length)grade(true);}else{status.textContent='Those don’t match. Try another pair!';}}},'',col); if(!side)b.lang='el-CY';
+  })); return;
+ }
+ const reverse=kind==='reverse', prompt=document.createElement('p');prompt.textContent=data[reverse?1:0];if(!reverse)prompt.lang='el-CY';task.append(prompt);
+ if(kind==='tiles'){
+  const tray=document.createElement('div'),bank=document.createElement('div');tray.className='tray';bank.className='bank';task.append(tray,bank);
+  const tokens=data[1].split(' '), chosen=[];
+  const check=button('Check',()=>grade(chosen.map(t=>t.textContent).join(' ')===data[1],data[1]),'primary',task);check.disabled=true;
+  shuffle([...tokens,'today','there']).forEach(text=>{const tile=button(text,()=>{if(tile.parentNode===bank){chosen.push(tile);tray.append(tile);}else{chosen.splice(chosen.indexOf(tile),1);bank.append(tile);}check.disabled=!chosen.length;tile.focus();},'',bank);});
+ }else if(kind==='type'){
+  const form=document.createElement('form'), input=document.createElement('input');input.placeholder='Type in English';input.setAttribute('aria-label','English translation');input.required=true;form.append(input);task.append(form);const check=button('Check',null,'primary',form);check.type='submit';
+  const normalize=s=>s.toLowerCase().replace(/[.,!?’']/g,'').trim().replace(/\s+/g,' ');
+  form.onsubmit=e=>{e.preventDefault();grade(normalize(input.value)===normalize(data[1]),data[1]);};
+ }else{
+  const answer=data[reverse?0:1], options=document.createElement('div');options.className='options';task.append(options);
+  shuffle(words.map(pair=>pair[reverse?0:1])).forEach(text=>{const b=button(text,()=>{b.classList.add(text===answer?'correct':'wrong');grade(text===answer,answer);},'',options);if(reverse)b.lang='el-CY';});
+ }
+}
+const cast = [
+ ['Lemi','🍋','#ffe8a0','Πάμε! Let’s get started.'],
+ ['Kiki','🐈','#ffd6ba','Let’s take these phrases around town.'],
+ ['Pip','🐦','#caeafa','Ready for a little everyday Cypriot Greek?'],
+];
+const mascotStyle=document.createElement('style');
+mascotStyle.textContent='.mascot{display:flex;align-items:center;gap:14px;margin:12px 0 20px}.avatar{display:grid;place-items:center;flex:none;width:68px;height:68px;border-radius:45%;background:var(--fur);font-size:38px;box-shadow:inset 0 -5px #0001}.speech{padding:10px 14px;border:2px solid #e3eadc;border-radius:16px;background:white}.speech strong{display:block;color:#45841b;font-size:14px}';
+document.head.append(mascotStyle);
+function mascot(i, line){
+ const [name,face,color,greeting]=cast[i]; const div=document.createElement('div');div.className='mascot';div.style.setProperty('--fur',color);
+ div.innerHTML=`<span class="avatar" aria-hidden="true">${face}</span><div class="speech"><strong>${name}</strong>${line || greeting}</div>`;return div;
+}
+const oldHome=home,oldDraw=draw,oldFinish=finish,oldSave=save,oldStats=stats;
+const today=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);return d.toDateString();};
+save=function(){if(saved.day!==today()){saved.streak=saved.day===today(-1)?(saved.streak||0)+1:1;saved.day=today();}oldSave();};
+stats=function(){oldStats();const streak=saved.day===today()||saved.day===today(-1)?saved.streak||0:0;$('#xp').textContent+=` · 🔥 ${streak}`;};
+home=function(){oldHome();$('.toolbar').after(mascot(0,'Pick a lesson or try the Match Game!'));};
+finish=function(){oldFinish();view.querySelector('.hero').append(mascot(unit,hearts?'Nice work!':'No worries. Let’s give it another go.'));};
+draw=function(){oldDraw();const task=$('.game .task');if(task)task.before(mascot(practice?2:unit,step===0?null:'Take your time. You’ve got this!'));};
+stats();home();
+if(window.isSecureContext && location.protocol!=='file:' && 'serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(console.warn);}
+</script>
+</html>
