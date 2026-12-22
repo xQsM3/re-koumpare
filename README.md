@@ -1,4 +1,4 @@
-# Yia Sou!
+# Ρε Κουμπάρε!
 
 A Cypriot Greek learning app. No build step is required.
 
