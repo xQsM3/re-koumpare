@@ -113,7 +113,20 @@ const units = [
 let saved = {xp:0, unlocked:0, missed:{}};
 try { Object.assign(saved, JSON.parse(localStorage.getItem('yiasou-journey') || '{}')); } catch {}
 let unit, step, hearts, points, practice, tasks;
+const gaps=[
+ ['Έλα ____.','Come here.',['δαμέ','τζιαμέ','ύστερα']],
+ ['Εν σε ____.','I can’t hear you.',['ακούω','θωρώ','ξέρω']],
+ ['Περίμενε ____.','Wait a little.',['λλίον','τζιαμέ','παραπάνω']],
+ ['Πού εν τα ____;','Where are the keys?',['κλειθκιά','παπούτσια','σταφύλια']],
+ ['Πιάσε ____.','Get some bread.',['ψουμίν','τυρίν','νερόν']],
+ ['____ λλίον κυπριακά.','I speak a little Cypriot Greek.',['Λαλώ','Θωρώ','Γράφω']],
+ ['Ύστερα ήρτα ____.','Then I came home.',['σπίτιν','δαμέ','τζιαμέ']],
+ ['Μπορείς να το ____;','Can you write it down?',['γράψεις','πιάσεις','ακούσεις']],
+ ['Πάμεν για ____;','Shall we go for a swim?',['μπάνιον','καφέν','μεζέν']],
+ ['____ το ξιχάσεις.','Don’t forget it.',['Μεν','Πού','Ίντα']],
+];
 let clip;
+const sentenceAudio=new Map(gaps.map(([sentence,,choices],i)=>[sentence.replace('____',choices[0]),i?`audio/sentence-${i}.mp3`:'come-here-google.mp3']));
 function stopAudio(){clip?.pause();window.speechSynthesis?.cancel();}
 function playClip(file,onError){stopAudio();clip=new Audio(file);clip.play().catch(error=>{if(error.name!=='AbortError')onError();});}
 const shuffle = list => { const a = [...list]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a; };
@@ -146,6 +159,9 @@ function start(i, arcade=false){
   if(i>=3)tasks[2]=['tiles',words[1]];
   const spoken=words.find(([phrase])=>/\s/.test(phrase))||[`${words[0][0]}… ${words[1][0]}`,words[1][1]];
   tasks.splice(4,0,['listen',i<3?['Έλα δαμέ.','Come here.']:spoken],['speak',words[0]]);
+  const gap=gaps[i%gaps.length], sentence=[gap[0].replace('____',gap[2][0]),gap[1]];
+  tasks.splice(3,0,['cloze',gap]);
+  tasks.push(['listen',sentence],['speak',sentence]);
   const pool=reviewPool(i,words), missed=pool.find(pair=>saved.missed[pair[0]]);
   const spaced=i>=3 ? units[i-3][2][i%4] : pool[0];
   if(missed||spaced)tasks.splice(2,0,makeReview(missed||spaced));
@@ -163,7 +179,7 @@ function draw(){
  if(step===tasks.length || !hearts){finish();return;}
  hero.hidden=true;feedback.textContent='';
  const [kind,data]=tasks[step], words=units[unit][2];
- const titles={pick:'Choose the English meaning',reverse:'Choose the Cypriot Greek',tiles:'Build the translation',match:'Match the pairs',type:'Type the English meaning',listen:'Listen and fill in the missing word',speak:'Say the phrase aloud',review:'Review: recall the English meaning',write:'Challenge: write it in Cypriot Greek'};
+ const titles={pick:'Choose the English meaning',reverse:'Choose the Cypriot Greek',tiles:'Build the translation',match:'Match the pairs',type:'Type the English meaning',listen:'Listen and fill in the missing word',speak:'Say the phrase aloud',cloze:'Complete the sentence',review:'Review: recall the English meaning',write:'Challenge: write it in Cypriot Greek'};
  view.innerHTML=`<div class="toolbar"><span aria-label="Hearts remaining">❤️ ${hearts}</span><progress aria-label="Lesson progress" max="${tasks.length}" value="${step}"></progress></div><section class="game"><small>${practice?(kind==='match'?'Match game':'Review practice'):units[unit][0]} · ${step+1}/${tasks.length}</small><h2 tabindex="-1">${titles[kind]}</h2><div class="task"></div></section>`;
  button('Exit',home,'',$('.toolbar'));$('.game h2').focus();
  const task=$('.task');let locked=false;
@@ -175,27 +191,35 @@ function draw(){
   }
   if(ok){points+=10;saved.xp+=10;save();}else{hearts--;persist();$('.toolbar span').textContent=`❤️ ${hearts}`;}
   const result=document.createElement('p');result.className='result '+(ok?'correct':'wrong');result.setAttribute('role','status');result.textContent=ok?'✓ Correct! +10 XP':`Not quite. Correct answer: ${answer}`;view.append(result);
-  if(ok && kind==='tiles'){
-   const line=data[0];
+  if(ok && (kind==='tiles'||kind==='cloze')){
+   const line=kind==='cloze'?data[0].replace('____',data[2][0]):data[0];
    const speech=$('.game .speech');if(speech){speech.lastChild.textContent=line;}
    const playSuccess=()=>{
-    if(data[0]==='Έλα δαμέ.'){
-     playClip('come-here-google.mp3',()=>{feedback.textContent='The bundled phrase audio couldn’t play.';});return;
+    if(sentenceAudio.has(line)){
+     playClip(sentenceAudio.get(line),()=>{feedback.textContent='The bundled phrase audio couldn’t play.';});return;
     }
     if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
     const voice=speechSynthesis.getVoices().find(v=>/^el[-_]CY$/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^el(?:[-_]|$)/i.test(v.lang));
     const utterance=new SpeechSynthesisUtterance(line);utterance.lang=voice?.lang||'el-GR';if(voice)utterance.voice=voice;utterance.rate=.85;
-    speechSynthesis.cancel();speechSynthesis.speak(utterance);
+    utterance.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')feedback.textContent='Audio could not play on this device.';};stopAudio();speechSynthesis.speak(utterance);
    };
-   if(data[0]==='Έλα δαμέ.'||window.speechSynthesis){button('🔊 Replay phrase',playSuccess);playSuccess();}
+   if(sentenceAudio.has(line)||window.speechSynthesis){button('🔊 Replay phrase',playSuccess);playSuccess();}
   }
   $('.toolbar progress').value=step+1;button('Continue',()=>{stopAudio();step++;draw();},'primary').focus();
+ }
+ if(kind==='cloze'){
+  const [sentence,hint,choices]=data;
+  const prompt=document.createElement('p');prompt.lang='el-CY';prompt.textContent=sentence;task.append(prompt);
+  const translation=document.createElement('p');translation.textContent=hint;task.append(translation);
+  const options=document.createElement('div');options.className='options';task.append(options);
+  shuffle(choices).forEach(choice=>{const b=button(choice,()=>{const ok=choice===choices[0];b.classList.add(ok?'correct':'wrong');grade(ok,sentence.replace('____',choices[0]));},'',options);b.lang='el-CY';});
+  return;
  }
  if(kind==='listen'||kind==='speak'){
   const normalize=s=>s.toLocaleLowerCase('el').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\s]/gu,'').replace(/ς/g,'σ').trim().replace(/\s+/g,' ');
   const status=document.createElement('p');status.setAttribute('role','status');
   function play(){
-   if(data[0]==='Έλα δαμέ.') {playClip('come-here-google.mp3',()=>{status.textContent='The bundled audio could not play.';});return;}
+    if(sentenceAudio.has(data[0])) {playClip(sentenceAudio.get(data[0]),()=>{status.textContent='The bundled audio could not play.';});return;}
    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){status.textContent='Audio playback is unavailable in this browser.';return;}
    const voice=speechSynthesis.getVoices().find(v=>/^el[-_]CY$/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^el(?:[-_]|$)/i.test(v.lang));
    if(!voice){status.textContent='No Greek voice is installed. You can skip this exercise.';return;}
@@ -239,7 +263,7 @@ function draw(){
     task.append(playback);
    }
   }
-  task.append(status);button('Skip for now',()=>{window.speechSynthesis?.cancel();step++;draw();},'',task);return;
+  task.append(status);button('Skip for now',()=>{stopAudio();step++;draw();},'',task);return;
  }
  if(kind==='match'){
   const grid=document.createElement('div');grid.className='pairs';task.append(grid); let active=[null,null], matched=0;
